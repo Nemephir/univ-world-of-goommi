@@ -37,6 +37,19 @@ export const mouseConstraint = MouseConstraint.create(engine, {
 Composite.add(engine.world, mouseConstraint);
 render.mouse = mouse;
 
+// Bodies qu'on peut attraper : ils passent dans la catégorie 2, seule vue par la souris.
+// Pendant la prise, ils deviennent des capteurs (isSensor) : plus de collision.
+const DRAGGABLE_CATEGORY = 0x0002;
+mouseConstraint.collisionFilter.mask = DRAGGABLE_CATEGORY;
+export function setDraggable(...bodies: Body[]):void {
+    bodies.forEach(b => {
+        b.collisionFilter.category = DRAGGABLE_CATEGORY;
+        b.parts.forEach(p => p.collisionFilter.category = DRAGGABLE_CATEGORY);
+    });
+}
+Events.on(mouseConstraint, 'startdrag', e => { (e as unknown as { body: Body }).body.isSensor = true; });
+Events.on(mouseConstraint, 'enddrag',   e => { (e as unknown as { body: Body }).body.isSensor = false; });
+
 // Bodies qui ont droit à la surbrillance au survol
 const highlightables = new Set<Body>();
 export function setHighlightable(...bodies: Body[]):void {
