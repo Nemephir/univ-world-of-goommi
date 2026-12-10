@@ -1,10 +1,17 @@
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 html, body {
   padding: 0;
   margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 canvas {
-  border: 1px red solid;
-  background: white;
+  vertical-align: middle;
 }
