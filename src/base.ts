@@ -1,4 +1,4 @@
-import { Composite, Engine, Mouse, MouseConstraint, Render, Runner } from 'matter-js';
+import { Body, Composite, Engine, Events, Mouse, MouseConstraint, Query, Render, Runner } from 'matter-js';
 import { WORLD_H, WORLD_W } from "./config.ts";
 
 // Canvas de rendu du moteur de jeu
@@ -37,6 +37,39 @@ export const mouseConstraint = MouseConstraint.create(engine, {
 Composite.add(engine.world, mouseConstraint);
 render.mouse = mouse;
 
+// Bodies qui ont droit à la surbrillance au survol
+const highlightables = new Set<Body>();
+export function setHighlightable(...bodies: Body[]):void {
+    bodies.forEach(b => highlightables.add(b));
+}
+
+// Surbrillance du body survolé (ou attrapé), uniquement s'il est dans highlightables
+Events.on(render, 'afterRender', () => {
+    const bodies  = Composite.allBodies(engine.world).filter(b => highlightables.has(b));
+    const grabbed = mouseConstraint.body && highlightables.has(mouseConstraint.body) ? mouseConstraint.body : undefined;
+    const hovered: Body | undefined = grabbed ?? Query.point(bodies, mouse.position)[0];
+    if (!hovered) return;
+
+    ctx.save();
+    ctx.beginPath();
+    // body composé : parts[0] est le parent, on dessine chaque partie
+    const parts = hovered.parts.length > 1 ? hovered.parts.slice(1) : [hovered];
+    for (const part of parts) {
+        const v = part.vertices;
+        ctx.moveTo(v[0]!.x, v[0]!.y);
+        for (let i = 1; i < v.length; i++) ctx.lineTo(v[i]!.x, v[i]!.y);
+        ctx.closePath();
+    }
+    ctx.fillStyle   = 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeStyle = '#ffeb3b';
+    ctx.lineWidth   = 4;
+    ctx.shadowColor = '#ffeb3b';
+    ctx.shadowBlur  = 20;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+});
+
 resize();
 window.addEventListener('resize', resize);
 
@@ -54,6 +87,6 @@ function resize() {
     canvas.style.width  = `${WORLD_W * scale}px`;
     canvas.style.height = `${WORLD_H * scale}px`;
 
-    // La souris est en pixels écran : on la ramène en pixels du monde
-    Mouse.setScale(mouse, { x: 1 / scale, y: 1 / scale });
+    // Pas de Mouse.setScale : Matter.Mouse compense déjà le rapport
+    // clientWidth / canvas.width (taille CSS vs résolution interne).
 }
