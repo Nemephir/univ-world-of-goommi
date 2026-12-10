@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="hexa-fill" cx="40%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#7be0a0"/>
+      <stop offset="1" stop-color="#1f9d5a"/>
+    </radialGradient>
+  </defs>
+  <polygon points="128,12 228.4,70 228.4,186 128,244 27.6,186 27.6,70"
+           fill="url(#hexa-fill)" stroke="#0e5c33" stroke-width="8" stroke-linejoin="round"/>
+  <ellipse cx="98" cy="112" rx="18" ry="24" fill="#fff"/>
+  <ellipse cx="158" cy="112" rx="18" ry="24" fill="#fff"/>
+  <circle cx="102" cy="118" r="9" fill="#111"/>
+  <circle cx="154" cy="118" r="9" fill="#111"/>
+</svg>
