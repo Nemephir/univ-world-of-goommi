@@ -30,21 +30,38 @@ function extractVertices(svgText: string): { x: number; y: number }[] {
     return pts;
 }
 
+const cache = new Map<string, { width: number; vertices: { x: number; y: number }[] }>();
+
+/** Précharge un SVG (contour + image du sprite). À await une fois, avant createSvgBody. */
+export async function preloadSvg(url: string): Promise<void> {
+    if (cache.has(url)) return;
+    const text = await (await fetch(url)).text();
+    const root = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+    const vb   = root.getAttribute('viewBox')?.split(/[\s,]+/).map(Number);
+    cache.set(url, {
+        width   : vb?.[2] ?? Number(root.getAttribute('width')),
+        vertices: extractVertices(text),
+    });
+
+    // Image du sprite en cache navigateur, prête au premier rendu
+    const img = new Image();
+    img.src = url;
+    await img.decode().catch(() => {});
+}
+
 /**
- * Charge un SVG et crée un body dont la forme physique suit son contour,
+ * Crée (de façon synchrone, après `await preloadSvg(url)`) un body dont la forme physique suit son contour,
  * avec le SVG affiché comme sprite.
  * @param url   chemin du SVG (ex: '/hexa.svg')
  * @param x,y   position du centre dans le monde
  * @param size  largeur en pixels du monde (le ratio du SVG est conservé)
  */
-export async function createSvgBody(url: string, x: number, y: number, size: number, options: IBodyDefinition = {}): Promise<Body> {
-    const text = await (await fetch(url)).text();
-    const root = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
-    const vb   = root.getAttribute('viewBox')?.split(/[\s,]+/).map(Number);
-    const svgW = vb?.[2] ?? Number(root.getAttribute('width'));
+export function createSvgBody(url: string, x: number, y: number, size: number, options: IBodyDefinition = {}): Body {
+    const data = cache.get(url);
+    if (!data) throw new Error(`SVG non préchargé : appelle d'abord await preloadSvg('${url}')`);
 
-    const scale    = size / svgW;
-    const vertices = extractVertices(text).map(p => ({ x: p.x * scale, y: p.y * scale }));
+    const scale    = size / data.width;
+    const vertices = data.vertices.map(p => ({ x: p.x * scale, y: p.y * scale }));
 
     const body = Bodies.fromVertices(x, y, [vertices], {
         ...options,
